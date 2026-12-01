@@ -1,9 +1,7 @@
-import Image from "next/image";
+import MovieBoard from "@/components/MovieBoard";
 
-export default function Home() {
-  return (
-    <main>
-      <p>Placeholder for movie list page</p>
-    </main>
-  );
-}
+const Home = () => {
+  return <MovieBoard />;
+};
+
+export default Home;
