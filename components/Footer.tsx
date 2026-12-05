@@ -1,5 +1,8 @@
 /**
- * Static footer with mock IMR details.
+ * Author: Alexandru Josu
+ *
+ * Input and Processing details: None.
+ * Output: Static footer for the IMR portal.
  */
 import React from "react";
 

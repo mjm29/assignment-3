@@ -1,5 +1,8 @@
 /**
- * Static navbar for the IMR portal.
+ * Author: Alexandru Josu
+ *
+ * Input and Processing details: None.
+ * Output: Static navbar for the IMR portal.
  */
 import Link from "next/link";
 

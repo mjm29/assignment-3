@@ -1,9 +1,25 @@
 /**
- * MovieBoard component renders a list of movies fetched from the database.
- * It also has two action buttons, which allow the user to execute edit(patch) and delete operations on specific a row.
- * Both methods are specific to an id.
- * UI is made using shadcn components, specifically Table, Button, and Input.
- * AddMovieForm is rendered beside the list.
+ * Authors: Alexandru Josu, Marc Millare
+ * MovieBoard component renders a list of movies from the database and supports
+ * adding, inline editing, and deleting individual rows using shadcn/ui components.
+ *
+ * Input details:
+ * - Fetches initial movie records from GET /api/movies on mount and handles
+ *   newly added movies via AddMovieForm's onMovieAdded callback.
+ * - Accepts inline edit drafts (title, comma-separated actorsInput, and numeric
+ *   year) and triggers id-specific PATCH /api/movies/[id] and DELETE /api/movies/[id] requests.
+ *
+ * Processing details:
+ * - Tracks movies list, loading state, active editingId, draft values, saving state,
+ *   and errorMessage in component state.
+ * - Validates edit drafts against addMovieSchema from @/schemas/movies, normalizes
+ *   comma-separated actor names into a trimmed non-empty string array, and sends JSON
+ *   payloads to /api/movies/[id] for PATCH or deletes after confirmation for DELETE.
+ *
+ * Output details:
+ * - Renders a responsive layout containing a shadcn Table (displaying movie rows or
+ *   inline edit inputs with Save/Cancel and Edit/Delete actions), error/loading feedback,
+ *   and AddMovieForm alongside the list.
  */
 "use client";
 

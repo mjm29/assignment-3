@@ -1,7 +1,25 @@
 /**
- * AddMovieForm renders an interface where the user can add movies to supabase.
- * Inputs are validated using zod.
- * UI is made using shadcn library, specifically Card and Label components.
+ * Authors: Marc Millare
+ * AddMovieForm renders an interface where the user can add movies to Supabase,
+ * validating inputs with Zod and styling controls with shadcn/ui components.
+ *
+ * Input details:
+ * - Receives an `onMovieAdded` callback prop (() => void | Promise<void>) called
+ *   after a successful movie creation request.
+ * - Collects user inputs for title, comma-separated actorsInput, and numeric
+ *   year (default val is 2026).
+ *
+ * Processing details:
+ * - Manages form state and submission status with React Hook Form and validates
+ *   values against addMovieSchema (AddMovieFormValues) via zod.
+ * - Splits actorsInput on commas, trims whitespace, filters empty entries into an
+ *   actors string array, and sends a POST JSON request to "/api/movies".
+ * - Resets form fields to default values and awaits onMovieAdded() when the
+ *   response ok.
+ *
+ * Output details:
+ * - Renders a shadcn card containing Label, Input, validation error messages,
+ *   and a submit button ("Add Movie" / "Adding...").
  */
 "use client";
 
