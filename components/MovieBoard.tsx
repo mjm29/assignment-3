@@ -11,6 +11,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { addMovieSchema } from "@/schemas/movies";
 
 export interface Movie {
   id: number;
@@ -19,9 +21,24 @@ export interface Movie {
   year: number;
 }
 
+interface EditDraft {
+  title: string;
+  actorsInput: string;
+  year: string;
+}
+ 
+
 const MovieBoard = () => {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<EditDraft>({
+    title: "",
+    actorsInput: "",
+    year: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const loadMovies = async () => {
@@ -49,14 +66,84 @@ const MovieBoard = () => {
       );
   };
 
+    // Clicking "Edit" switches that row into edit mode
   const handleEdit = (movie: Movie) => {
-    // TODO: Wire up PATCH /api/movies/[id] and update `movies` state
-    console.log("TODO: Edit movie", movie);
+    setErrorMessage("");
+    setEditingId(movie.id);
+    setDraft({
+      title: movie.title,
+      actorsInput: movie.actors.join(", "),
+      year: String(movie.year),
+    });
   };
 
-  const handleDelete = (id: number) => {
-    // TODO: Wire up DELETE /api/movies/[id] and filter out `id` from `movies` state
-    console.log("TODO: Delete movie", id);
+    const handleCancelEdit = () => {
+    setEditingId(null);
+    setErrorMessage("");
+  };
+ 
+  // Clicking "Save" validates, sends PATCH /api/movies/[id], then updates state
+  const handleSave = async (id: number) => {
+    const parsed = addMovieSchema.safeParse({
+      title: draft.title,
+      actorsInput: draft.actorsInput,
+      year: Number(draft.year),
+    });
+ 
+    if (!parsed.success) {
+      setErrorMessage(parsed.error.issues[0].message);
+      return;
+    }
+ 
+    const actors = parsed.data.actorsInput
+      .split(",")
+      .map((actor) => actor.trim())
+      .filter(Boolean);
+ 
+    setSaving(true);
+    setErrorMessage("");
+ 
+    const res = await fetch(`/api/movies/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: parsed.data.title,
+        actors,
+        year: parsed.data.year,
+      }),
+    });
+ 
+    setSaving(false);
+ 
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      setErrorMessage(data?.error ?? "Failed to update movie");
+      return;
+    }
+ 
+    const updated: Movie = await res.json();
+    setMovies((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    setEditingId(null);
+  };
+ 
+  // Clicking "Delete" sends DELETE /api/movies/[id], then removes it from state
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Are you sure you want to delete this movie?")) {
+      return;
+    }
+ 
+    setErrorMessage("");
+ 
+    const res = await fetch(`/api/movies/${id}`, { method: "DELETE" });
+ 
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      setErrorMessage(data?.error ?? "Failed to delete movie");
+      return;
+    }
+ 
+    setMovies((prev) => prev.filter((m) => m.id !== id));
+    
   };
 
   const loadingText = loading ? "Loading movies…" : "";
@@ -67,6 +154,9 @@ const MovieBoard = () => {
         <h2 className="text-2xl font-bold mb-4">Movies</h2>
         {loadingText && (
           <p className="text-sm text-muted-foreground mb-2">{loadingText}</p>
+        )}
+        {errorMessage && (
+          <p className="text-sm text-destructive mb-2">{errorMessage}</p>
         )}
 
         <div className="rounded-md border">
@@ -80,31 +170,89 @@ const MovieBoard = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {movies.map((movie) => (
-                <TableRow key={movie.id}>
-                  <TableCell className="font-medium">{movie.title}</TableCell>
-                  <TableCell>{movie.actors.join(", ")}</TableCell>
-                  <TableCell>{movie.year}</TableCell>
-                  <TableCell className="text-right space-x-2">
-                    {/* TODO: Implement Edit handler */}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEdit(movie)}
-                    >
-                      Edit
-                    </Button>
-                    {/* TODO: Implement Delete handler */}
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => handleDelete(movie.id)}
-                    >
-                      Delete
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {movies.map((movie) => 
+                editingId === movie.id ? (
+                  <TableRow key={movie.id}>
+                    <TableCell>
+                      <Input
+                        className="min-w-32"
+                        value={draft.title}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            title: e.target.value,
+                          }))
+                        }
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        className="min-w-44"
+                        value={draft.actorsInput}
+                        placeholder="Comma-separated"
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            actorsInput: e.target.value,
+                          }))
+                        }
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        className="min-w-20"
+                        type="number"
+                        value={draft.year}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            year: e.target.value,
+                          }))
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="text-right space-x-2 whitespace-nowarp">
+                      <Button
+                        size="sm"
+                        onClick={() => handleSave(movie.id)}
+                        disabled={saving}
+                      >
+                        {saving ? "Saving..." : "Save"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCancelEdit}
+                        disabled={saving}
+                      >
+                        Cancel
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  <TableRow key={movie.id}>
+                    <TableCell className="font-medium">{movie.title}</TableCell>
+                    <TableCell>{movie.actors.join(", ")}</TableCell>
+                    <TableCell>{movie.year}</TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEdit(movie)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleDelete(movie.id)}
+                      >
+                        Delete
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ),
+              )}
             </TableBody>
           </Table>
         </div>
