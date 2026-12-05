@@ -1,3 +1,6 @@
+/**
+ * Static footer with mock IMR details.
+ */
 import React from "react";
 
 const Footer = () => {
@@ -45,4 +48,3 @@ const Footer = () => {
 };
 
 export default Footer;
-

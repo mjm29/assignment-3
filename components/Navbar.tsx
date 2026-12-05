@@ -1,3 +1,6 @@
+/**
+ * Static navbar for the IMR portal.
+ */
 import Link from "next/link";
 
 const Navbar = () => {

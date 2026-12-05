@@ -1,3 +1,8 @@
+/**
+ * GET method - for fetching all present movies in the database.
+ * POST method - for adding a new movie into the database.
+ * Both methods use the movies table with the columns id, Title, Actors, Year.
+ */
 import { supabase } from "@/lib/supabase";
 
 export const GET = async () => {

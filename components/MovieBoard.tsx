@@ -1,3 +1,10 @@
+/**
+ * MovieBoard component renders a list of movies fetched from the database.
+ * It also has two action buttons, which allow the user to execute edit(patch) and delete operations on specific a row.
+ * Both methods are specific to an id.
+ * UI is made using shadcn components, specifically Table, Button, and Input.
+ * AddMovieForm is rendered beside the list.
+ */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -26,7 +33,6 @@ interface EditDraft {
   actorsInput: string;
   year: string;
 }
- 
 
 const MovieBoard = () => {
   const [movies, setMovies] = useState<Movie[]>([]);
@@ -39,7 +45,7 @@ const MovieBoard = () => {
   });
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-
+  //loads movies ffrom db
   useEffect(() => {
     const loadMovies = async () => {
       setLoading(true);
@@ -51,7 +57,7 @@ const MovieBoard = () => {
 
     loadMovies();
   }, []);
-
+  //Executed when a new movie is added
   const handleMovieAdded = (movie?: Movie) => {
     if (movie) {
       setMovies((prev) => [...prev, movie]);
@@ -66,7 +72,7 @@ const MovieBoard = () => {
       );
   };
 
-    // Clicking "Edit" switches that row into edit mode
+  // Clicking "Edit" switches that row into edit mode
   const handleEdit = (movie: Movie) => {
     setErrorMessage("");
     setEditingId(movie.id);
@@ -77,11 +83,11 @@ const MovieBoard = () => {
     });
   };
 
-    const handleCancelEdit = () => {
+  const handleCancelEdit = () => {
     setEditingId(null);
     setErrorMessage("");
   };
- 
+
   // Clicking "Save" validates, sends PATCH /api/movies/[id], then updates state
   const handleSave = async (id: number) => {
     const parsed = addMovieSchema.safeParse({
@@ -89,20 +95,20 @@ const MovieBoard = () => {
       actorsInput: draft.actorsInput,
       year: Number(draft.year),
     });
- 
+
     if (!parsed.success) {
       setErrorMessage(parsed.error.issues[0].message);
       return;
     }
- 
+
     const actors = parsed.data.actorsInput
       .split(",")
       .map((actor) => actor.trim())
       .filter(Boolean);
- 
+
     setSaving(true);
     setErrorMessage("");
- 
+
     const res = await fetch(`/api/movies/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -112,38 +118,37 @@ const MovieBoard = () => {
         year: parsed.data.year,
       }),
     });
- 
+
     setSaving(false);
- 
+
     if (!res.ok) {
       const data = await res.json().catch(() => null);
       setErrorMessage(data?.error ?? "Failed to update movie");
       return;
     }
- 
+
     const updated: Movie = await res.json();
     setMovies((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
     setEditingId(null);
   };
- 
+
   // Clicking "Delete" sends DELETE /api/movies/[id], then removes it from state
   const handleDelete = async (id: number) => {
     if (!window.confirm("Are you sure you want to delete this movie?")) {
       return;
     }
- 
+
     setErrorMessage("");
- 
+
     const res = await fetch(`/api/movies/${id}`, { method: "DELETE" });
- 
+
     if (!res.ok) {
       const data = await res.json().catch(() => null);
       setErrorMessage(data?.error ?? "Failed to delete movie");
       return;
     }
- 
+
     setMovies((prev) => prev.filter((m) => m.id !== id));
-    
   };
 
   const loadingText = loading ? "Loading movies…" : "";
@@ -160,6 +165,7 @@ const MovieBoard = () => {
         )}
 
         <div className="rounded-md border">
+          {/**Main table where movies are listed */}
           <Table>
             <TableHeader>
               <TableRow>
@@ -170,7 +176,7 @@ const MovieBoard = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {movies.map((movie) => 
+              {movies.map((movie) =>
                 editingId === movie.id ? (
                   <TableRow key={movie.id}>
                     <TableCell>
@@ -257,7 +263,7 @@ const MovieBoard = () => {
           </Table>
         </div>
       </section>
-
+      {/**AddMovieForm*/}
       <section>
         <h2 className="text-2xl font-bold mb-4">Add a movie</h2>
         <AddMovieForm onMovieAdded={handleMovieAdded} />

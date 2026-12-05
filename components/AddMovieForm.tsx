@@ -1,3 +1,8 @@
+/**
+ * AddMovieForm renders an interface where the user can add movies to supabase.
+ * Inputs are validated using zod.
+ * UI is made using shadcn library, specifically Card and Label components.
+ */
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -23,7 +28,7 @@ export function AddMovieForm({ onMovieAdded }: AddMovieFormProps) {
     defaultValues: {
       title: "",
       actorsInput: "",
-      year: 2024,
+      year: 2026,
     },
   });
 
@@ -47,7 +52,7 @@ export function AddMovieForm({ onMovieAdded }: AddMovieFormProps) {
       reset({
         title: "",
         actorsInput: "",
-        year: 2024,
+        year: 2026,
       });
       await onMovieAdded();
     }

@@ -1,3 +1,7 @@
+/**
+ * PATCCH method - for editing movie fields.
+ * DELETE method - for deleting specific row in the database.
+ */
 import { supabase } from "@/lib/supabase";
 
 type RouteContext = { params: Promise<{ id: string }> };
